@@ -4,13 +4,13 @@ import numpy as np
 
 # Calibración de la cámara del ordenador (1920x1080)
 camera_matrix = np.array([
-    [1231.43596, 0, 842.65881],
-    [0, 1233.59935, 549.94979],
-    [0, 0, 1]
+    [1247.29094,    0.0,       984.681991],
+    [   0.0,     1249.38030,   509.436333],
+    [   0.0,        0.0,         1.0]
 ], dtype=np.float64)
 
-dist_coeffs = np.array([-0.00151558,0.1606347,0.00724596,-0.04527113,-0.18764772], dtype=np.float64)
-
+# Coeficientes de distorsión: k1, k2, p1, p2, k3
+dist_coeffs = np.array([0.1406422,-0.31838885,-0.00252122,0.00116247,0.16987251], dtype=np.float64)
 
 def main(camera_index=0):
 
@@ -49,7 +49,8 @@ def main(camera_index=0):
 
         if not ret:
             break
-
+        if ret:
+            print("Resolución:", frame.shape)
         corrected = cv2.undistort(frame,K,dist_coeffs,None,new_K)
 
         # Efecto espejo
