@@ -6,6 +6,14 @@ import cv2
 import numpy as np
 DEDOS = {4: "pulgar", 8: "indice", 12: "corazon", 16: "anular", 20: "menique"}
 
+CAMERA_MATRIX = np.array([
+    [1247.29094, 0, 984.681991],
+    [0, 1249.38030, 509.436333],
+    [0, 0, 1]
+], dtype=np.float64)
+
+DIST_COEFFS = np.array([0.1406422,-0.31838885,-0.00252122,0.00116247,0.16987251], dtype=np.float64)
+
 def calcular_marcas(imagen):
     puntos = []
 

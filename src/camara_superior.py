@@ -7,6 +7,23 @@ import time
 import cv2
 import numpy as np
 
+# Datos de la calibración de cámara 
+CAMERA_MATRIX = np.array([
+    [1298.46865, 0.0, 639.526280],
+    [0.0, 1300.87102, 403.905814],
+    [0.0, 0.0, 1.0]
+], dtype=np.float64)
+
+DIST_COEFFS = np.array([
+    0.258591486,
+    -1.45966923,
+    0.0181630658,
+    -0.000856364791,
+    3.07275081
+], dtype=np.float64)
+
+CALIB_WIDTH = 1280
+CALIB_HEIGHT = 720
 
 NOTAS = ("Do4", "Re4", "Mi4", "Fa4", "Sol4", "La4", "Si4", "Do5")
 DEDOS = {4: "pulgar", 8: "indice", 12: "corazon", 16: "anular", 20: "menique"}
@@ -148,7 +165,12 @@ def demo():
         with np.load(args.calibracion) as datos:
             calibracion = datos["camera_matrix"], datos["dist_coeffs"]
     superior = CamaraSuperior(args.modelo, args.invertir_manos)
-    camara = cv2.VideoCapture(args.camara)
+    camara = cv2.VideoCapture(args.camara, cv2.CAP_MSMF)
+
+    camara.set(cv2.CAP_PROP_FRAME_WIDTH, CALIB_WIDTH)
+    camara.set(cv2.CAP_PROP_FRAME_HEIGHT, CALIB_HEIGHT)
+
+    new_K, roi = cv2.getOptimalNewCameraMatrix(CAMERA_MATRIX,DIST_COEFFS,(CALIB_WIDTH, CALIB_HEIGHT),0,(CALIB_WIDTH, CALIB_HEIGHT))
     try:
         if not camara.isOpened():
             parser.error("No se pudo abrir la webcam. Prueba otro indice con --camara.")
@@ -157,8 +179,7 @@ def demo():
             instante = time.monotonic_ns() // 1_000_000
             if not ok:
                 raise RuntimeError("La webcam ha dejado de entregar imagenes.")
-            if calibracion is not None:
-                imagen = cv2.undistort(imagen, *calibracion)
+            imagen = cv2.undistort(imagen,CAMERA_MATRIX,DIST_COEFFS,None,new_K)
             _, vista = superior.procesar(imagen, instante)
             cv2.imshow("Camara superior (Q o Esc para salir)", vista)
             if cv2.waitKey(1) & 0xFF in (27, ord("q")):
