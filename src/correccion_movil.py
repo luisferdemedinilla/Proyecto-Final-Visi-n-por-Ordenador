@@ -6,15 +6,21 @@ import numpy as np
 # Resolución original: 3024 x 4032
 
 camera_matrix = np.array([
-    [3096.95877, 0, 1468.81374],
-    [0, 3106.46360, 2042.52139],
+    [1298.46865, 0, 639.526280],
+    [0, 1300.87102, 403.905814],
     [0, 0, 1]
 ], dtype=np.float64)
 
-dist_coeffs = np.array([0.192835230,-1.17951104,-0.000110699824, -0.00323880880,2.54548115], dtype=np.float64)
+dist_coeffs = np.array([
+    0.258591486,
+    -1.45966923,
+    0.0181630658,
+    -0.000856364791,
+    3.07275081
+], dtype=np.float64)
 
-CALIB_WIDTH = 3024
-CALIB_HEIGHT = 4032
+CALIB_WIDTH = 1280
+CALIB_HEIGHT = 720
 
 
 def main(camera_index=1, width=1280, height=720):
@@ -34,6 +40,7 @@ def main(camera_index=1, width=1280, height=720):
         if not ret:
             print("No se pudo leer la imagen.")
             return
+        
 
         # Resolución real del vídeo
         h, w = frame.shape[:2]
@@ -54,9 +61,12 @@ def main(camera_index=1, width=1280, height=720):
         while True:
 
             ret, frame = cap.read()
+            if ret:
+                print("Resolución:", frame.shape)
 
             if not ret:
                 break
+            
 
             corrected = cv2.undistort(frame,K,dist_coeffs,None,new_K)
 
