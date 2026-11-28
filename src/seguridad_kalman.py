@@ -15,6 +15,22 @@ from camara_superior import (
 )
 from piano import Piano
 
+CAMERA_MATRIX = np.array([
+    [1298.46865, 0.0, 639.526280],
+    [0.0, 1300.87102, 403.905814],
+    [0.0, 0.0, 1.0]
+], dtype=np.float64)
+
+DIST_COEFFS = np.array([
+    0.258591486,
+    -1.45966923,
+    0.0181630658,
+    -0.000856364791,
+    3.07275081
+], dtype=np.float64)
+
+CALIB_WIDTH = 1280
+CALIB_HEIGHT = 720
 
 SECUENCIA = ["Do4", "Mi4", "Sol4", "Do5"]
 
@@ -37,7 +53,7 @@ def crear_filtro(x, y):
 
 def solicitar_acceso(piano, indice=1):
     detector = cv2.aruco.ArucoDetector(diccionario())
-    camara = cv2.VideoCapture(indice)
+    camara = cv2.VideoCapture(indice, cv2.CAP_MSMF)
 
     histograma = ventana = filtro = None
     progreso = 0
@@ -50,8 +66,10 @@ def solicitar_acceso(piano, indice=1):
     try:
         if not camara.isOpened():
             raise RuntimeError(f"No se pudo abrir la cámara {indice}")
-        camara.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-        camara.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+        camara.set(cv2.CAP_PROP_FRAME_WIDTH, CALIB_WIDTH)
+        camara.set(cv2.CAP_PROP_FRAME_HEIGHT, CALIB_HEIGHT)
+
+        new_K, _ = cv2.getOptimalNewCameraMatrix(CAMERA_MATRIX,DIST_COEFFS,(CALIB_WIDTH, CALIB_HEIGHT),0,(CALIB_WIDTH, CALIB_HEIGHT))
         cv2.namedWindow(VENTANA, cv2.WINDOW_NORMAL | cv2.WINDOW_KEEPRATIO)
         ventana_abierta = True
         cv2.resizeWindow(VENTANA, 1100, 660)
@@ -59,6 +77,8 @@ def solicitar_acceso(piano, indice=1):
             ok, imagen = camara.read()
             if not ok:
                 raise RuntimeError(f"La cámara {indice} ha dejado de entregar imágenes")
+            
+            imagen = cv2.undistort(imagen,CAMERA_MATRIX,DIST_COEFFS,None,new_K)
             matriz = localizar_teclado(detector, imagen)
             vista = imagen.copy()
             punto = None
