@@ -25,6 +25,7 @@ DIST_COEFFS = np.array([
 CALIB_WIDTH = 1280
 CALIB_HEIGHT = 720
 
+# Definición del teclado y de los dedos 
 NOTAS = ("Do4", "Re4", "Mi4", "Fa4", "Sol4", "La4", "Si4", "Do5")
 DEDOS = {4: "pulgar", 8: "indice", 12: "corazon", 16: "anular", 20: "menique"}
 
@@ -57,17 +58,16 @@ def generar_plantilla(ruta):
 
 def localizar_teclado(detector, imagen):
     """Devuelve la homografia imagen -> papel o None si el ajuste es dudoso."""
-    esquinas, ids, _ = detector.detectMarkers(imagen)
+    esquinas, ids, _ = detector.detectMarkers(imagen) # Detectamos los marcadores ArUco
     if ids is None:
         return None
 
-    origen, destino = [], []
+    origen, destino = [], [] # Calculamos las coordenadas de las esquinas de los marcadores en la imagen capturada por la cámara
     for marca, vertices in zip(ids.ravel(), esquinas):
         if marca in MARCAS:
             x, y = MARCAS[marca]
             origen.extend(vertices.reshape(4, 2))
-            destino.extend([(x, y), (x + LADO, y),
-                            (x + LADO, y + LADO), (x, y + LADO)])
+            destino.extend([(x, y), (x + LADO, y),(x + LADO, y + LADO), (x, y + LADO)])
     # Exigir al menos tres esquinas del folio para evitar extrapolar desde un lado.
     if len(origen) < 12:
         return None
@@ -79,6 +79,7 @@ def localizar_teclado(detector, imagen):
 
 
 def tecla_en(x, y):
+    # Le pasamos las coordenadas y determinamos sobre que tecla esté 
     if IZQUIERDA <= x < DERECHA and ARRIBA <= y < ABAJO:
         return NOTAS[int((x - IZQUIERDA) * len(NOTAS) / (DERECHA - IZQUIERDA))]
     return None
@@ -91,6 +92,7 @@ class CamaraSuperior:
     """
 
     def __init__(self, modelo, invertir_manos=False):
+        # Inicializamos MediaPipe Hand LandMarker
         import mediapipe as mp
         self.mp = mp
         self.invertir_manos = invertir_manos
@@ -103,18 +105,18 @@ class CamaraSuperior:
         self.manos = vision.HandLandmarker.create_from_options(opciones)
 
     def procesar(self, imagen, instante_ms):
-        matriz = localizar_teclado(self.marcas, imagen)
+        # Se ejecuta continuamente esta función mientras está funcionando el piano 
+        matriz = localizar_teclado(self.marcas, imagen) # Localizamos el teclado
         vista = imagen.copy()
         if matriz is None:
-            cv2.putText(vista, "Muestra al menos 3 marcadores", (10, 28),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 80, 255), 2)
+            cv2.putText(vista, "Muestra al menos 3 marcadores", (10, 28),cv2.FONT_HERSHEY_SIMPLEX, 0.65, (0, 80, 255), 2)
         else:
             limites = np.float32([[[IZQUIERDA, ARRIBA], [DERECHA, ARRIBA],
                                    [DERECHA, ABAJO], [IZQUIERDA, ABAJO]]])
             borde = cv2.perspectiveTransform(limites, np.linalg.inv(matriz))
             cv2.polylines(vista, [borde.astype(np.int32)], True, (0, 220, 0), 2)
 
-        rgb = cv2.cvtColor(imagen, cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(imagen, cv2.COLOR_BGR2RGB) # Convertimos la imagen de BGR a RGB ya que MediaPipe trabaja con ese formato
         entrada = self.mp.Image(image_format=self.mp.ImageFormat.SRGB, data=rgb)
         resultado = self.manos.detect_for_video(entrada, instante_ms)
         alto, ancho = imagen.shape[:2]
