@@ -7,21 +7,49 @@ from camara_superior import NOTAS
 class InterfazPiano:
     def __init__(self):
         pygame.font.init()
-        self.pantalla = pygame.display.set_mode((900, 565))
+        self.tamano_ventana = (900, 565)
+        self.ventana = pygame.display.set_mode(self.tamano_ventana, pygame.RESIZABLE)
+        self.pantalla = pygame.Surface(self.tamano_ventana)
+        self.pantalla_completa = False
         pygame.display.set_caption("Virtual Piano")
         self.titulo = pygame.font.SysFont("segoeui", 24, bold=True)
         self.normal = pygame.font.SysFont("segoeui", 16)
         self.negrita = pygame.font.SysFont("segoeui", 16, bold=True)
         self.reinicio = pygame.Rect(16, 497, 868, 50)
 
+    def area_visible(self):
+        return self.pantalla.get_rect().fit(self.ventana.get_rect())
+
+    def sobre_reinicio(self, posicion):
+        area = self.area_visible()
+        if not area.collidepoint(posicion):
+            return False
+        x = (posicion[0] - area.x) * self.pantalla.get_width() / area.width
+        y = (posicion[1] - area.y) * self.pantalla.get_height() / area.height
+        return self.reinicio.collidepoint(x, y)
+
+    def alternar_pantalla_completa(self):
+        if self.pantalla_completa:
+            # Recrear la ventana evita conservar el tamaño del escritorio al salir.
+            pygame.display.quit()
+            self.ventana = pygame.display.set_mode(self.tamano_ventana, pygame.RESIZABLE)
+            pygame.display.set_caption("Virtual Piano")
+        else:
+            self.tamano_ventana = self.ventana.get_size()
+            self.ventana = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
+        self.pantalla_completa = not self.pantalla_completa
+
     def accion(self):
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
                 return "salir"
-            if evento.type == pygame.KEYDOWN and evento.key in (pygame.K_ESCAPE, pygame.K_q):
-                return "salir"
+            if evento.type == pygame.KEYDOWN:
+                if evento.key == pygame.K_F11:
+                    self.alternar_pantalla_completa()
+                elif evento.key in (pygame.K_ESCAPE, pygame.K_q):
+                    return "salir"
             if (evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1
-                    and self.reinicio.collidepoint(evento.pos)):
+                    and self.sobre_reinicio(evento.pos)):
                 return "reiniciar"
         return None
 
@@ -69,9 +97,15 @@ class InterfazPiano:
         estado_fps = f"FPS: {fps:.0f}"
         self.texto(estado_fps, (884 - self.normal.size(estado_fps)[0], 459), color="#565c58")
 
-        fondo = "#e9eeeb" if self.reinicio.collidepoint(pygame.mouse.get_pos()) else "#f3f5f4"
+        fondo = "#e9eeeb" if self.sobre_reinicio(pygame.mouse.get_pos()) else "#f3f5f4"
         pygame.draw.rect(self.pantalla, fondo, self.reinicio, border_radius=8)
         self.texto("Reiniciar sesión", self.reinicio.center, self.negrita, centrado=True)
+        area = self.area_visible()
+        self.ventana.fill("#202422")
+        if area.size == self.pantalla.get_size():
+            self.ventana.blit(self.pantalla, area)
+        elif area.width and area.height:
+            self.ventana.blit(pygame.transform.smoothscale(self.pantalla, area.size), area)
         pygame.display.flip()
 
     def cerrar(self):
