@@ -93,7 +93,7 @@ La reproducción de sonido se realiza mediante archivos WAV y permite mantener v
 
 
 
-## 📁 Estructura del repositorio
+## Estructura del repositorio
 
 ```text
 .
@@ -201,7 +201,7 @@ Si se utilizan cámaras diferentes a las originales, será recomendable realizar
 6. Comenzar a tocar el piano.
 7. Utilizar el botón **Reiniciar sesión** para volver al sistema de acceso.
 
-## 🎵 Notas disponibles
+##  Notas disponibles
 
 El teclado implementado permite reproducir ocho notas naturales, abarcando una octava completa:
 
