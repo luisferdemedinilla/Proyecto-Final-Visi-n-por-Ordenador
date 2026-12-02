@@ -1,5 +1,7 @@
 Proyecto final de la asignatura de **Visión por Ordenador I** de la Escuela Técnica Superior de Ingeniería ICAI, Universidad Pontificia Comillas.
 
+El archivo que hay que ejecutar es src/main.py
+
 ## Descripción del proyecto
 
 Virtual Piano es un sistema interactivo que permite tocar un piano virtual sobre una plantilla impresa en papel mediante técnicas de visión por ordenador, sin necesidad de utilizar sensores físicos de contacto ni componentes electrónicos en el teclado.
